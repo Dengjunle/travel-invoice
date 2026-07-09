@@ -1,0 +1,7 @@
+﻿node_modules
+dist
+dist-zip
+*.local
+.DS_Store
+*.log
+.vite
