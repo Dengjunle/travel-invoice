@@ -1,6 +1,11 @@
 # 旅游票根卡片生成器（Travel Ticket）
 
-一款 Google Chrome 浏览器扩展。把旅行照片拖进来，自动读取拍摄信息、提取主题色，一键生成专属"旅游票根卡片"并导出为图片。
+一款 Google Chrome 浏览器扩展，内置两大模块：
+
+- 🎫 **票根卡片**：把旅行照片拖进来，自动读取拍摄信息、提取主题色，一键生成专属"旅游票根卡片"并导出为图片。
+- 🧩 **拼图**：把多张照片拼成网格布局或长图拼接，自定义比例 / 边框 / 圆角 / 背景 / 水印，一键导出或复制到剪贴板。
+
+👉 **[在 Chrome 网上应用店安装](https://chromewebstore.google.com/detail/pkplncpmflboahpgdicbjnnakefebbik?utm_source=item-share-cb)**
 
 ## 核心能力
 
@@ -11,6 +16,15 @@
 - 🎨 **主题色提取**：自动读取图片主题色，打造卡片背景与文字配色；可换一组、可锁定
 - 💾 **导出**：单张高清 PNG/JPG（1x/2x/3x），或批量打包 zip 下载
 - 🔒 **隐私**：纯前端，图片不上传服务器，离线可用，无历史记录留存
+
+### 🧩 拼图模块
+
+- 🗂️ **布局拼图**：64 个内置预设（1~16 张），含经典网格、左 / 右 / 上下特色大图、中心对称等多种排布，按图片张数自动筛选。
+- 🧵 **长图拼接**：横向统一高度 / 竖向统一宽度的长图拼接，按原图最小边输出，不放大失真。
+- 🎛️ **样式可调**：画布比例（含 1:1 / 3:4 / 4:3 / 9:16 / 16:9 与自由比例）、边框宽度与颜色、单元格间距、圆角、纯色或图片背景。
+- 💧 **水印**：可选文字 / 图片水印，支持平铺与九宫格定位，低密度到高密度可调。
+- 🖱️ **交互**：单元格拖拽交换、素材拖入填充、Alt 平移、滚轮缩放、方向键微调，双击复位。
+- 📋 **导出 / 复制**：一键下载 PNG/JPG（可选 1080 / 1440 / 2048 / 3000 长边像素），或复制到剪贴板直接粘贴到聊天 / 邮件（需 `clipboardWrite` 权限）。
 
 ## 文档
 
@@ -71,11 +85,19 @@ travel-invoice/
 ├── scripts/                    # gen-icons / pack 工具脚本
 ├── src/
 │   ├── background/index.ts     # Service Worker（MV3）
-│   ├── newtab/                 # 工作台主界面
-│   │   ├── App.vue
+│   ├── newtab/                 # 工作台主界面（票根 + 拼图模块切换）
+│   │   ├── App.vue             # 顶部模块切换标签
 │   │   ├── main.ts / styles.css
-│   │   └── components/         # DropZone / LeftPanel / RightPanel /
-│   │                           # TemplateBar / BatchStrip / CardPreview
+│   │   ├── components/         # DropZone / LeftPanel / RightPanel /
+│   │   │                       # TemplateBar / BatchStrip / CardPreview
+│   │   ├── components/collage/ # 拼图 UI（工作台 / 画布 / 左右栏 / 素材条 / 缩略图）
+│   │   └── components/TicketWorkbench.vue  # 票根工作台
+│   ├── collage/                # 拼图模块核心（布局预设 / 几何 / 状态 / 渲染）
+│   │   ├── layouts.ts          # 64 个布局预设 + 自动排布算法
+│   │   ├── geometry.ts         # 画布 / 单元格 / cover 几何计算
+│   │   ├── types.ts            # 类型与常量
+│   │   ├── useCollage.ts       # 单例状态管理（composable）
+│   │   └── render.ts           # Canvas 渲染 / 导出 / 复制到剪贴板
 │   ├── templates/              # 5 套卡片模板（数据驱动）+ types
 │   ├── lib/                    # exif / colorExtract / canvasRender /
 │   │                           # ticketCode / export / batchExport
@@ -88,4 +110,6 @@ travel-invoice/
 
 ## 状态
 
-✅ MVP 开发完成（M1–M7）：导入/EXIF/配色/模板渲染/预览/单张与批量导出/打包均已完成并通过构建。
+✅ **v1.1.0 已发布**：在 v1.0.0 票根卡片基础上新增 **拼图模块**（布局拼图 64 预设 + 长图拼接、Canvas 渲染导出、复制到剪贴板）。导入 / EXIF / 配色 / 模板渲染 / 预览 / 单张与批量导出 / 打包均已完成并通过构建，并已上架 Chrome 网上应用店。
+
+👉 安装地址：<https://chromewebstore.google.com/detail/pkplncpmflboahpgdicbjnnakefebbik?utm_source=item-share-cb>
