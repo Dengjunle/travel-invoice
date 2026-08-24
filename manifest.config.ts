@@ -13,7 +13,7 @@ export default defineManifest({
     service_worker: 'src/background/index.ts',
     type: 'module',
   },
-  permissions: ['storage'],
+  permissions: ['storage', 'clipboardWrite'],
   options_ui: {
     page: 'src/newtab/index.html',
     open_in_tab: true,

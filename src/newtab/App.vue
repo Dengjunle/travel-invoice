@@ -1,150 +1,92 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useBatch } from '../stores/useBatch'
-import { exportSingle } from '../lib/export'
-import { exportBatch, type BatchProgress } from '../lib/batchExport'
+import { ref, watch } from 'vue'
 import TemplateBar from './components/TemplateBar.vue'
-import LeftPanel from './components/LeftPanel.vue'
-import RightPanel from './components/RightPanel.vue'
-import BatchStrip from './components/BatchStrip.vue'
-import DropZone from './components/DropZone.vue'
-import CardPreview from './components/CardPreview.vue'
+import TicketWorkbench from './components/TicketWorkbench.vue'
+import CollageWorkbench from './components/collage/CollageWorkbench.vue'
 
-const { items, currentItem, count, settings, addFiles } = useBatch()
-const exporting = ref(false)
-const batchProgress = ref<BatchProgress | null>(null)
+type ModuleKey = 'ticket' | 'collage'
 
-// 全局拖拽：已有图片时也可继续拖入追加
-const dragOver = ref(false)
-let dragCounter = 0
-function onDragEnter(e: DragEvent) {
-  e.preventDefault()
-  if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return
-  dragCounter++
-  dragOver.value = true
-}
-function onDragLeave(e: DragEvent) {
-  e.preventDefault()
-  dragCounter = Math.max(0, dragCounter - 1)
-  if (dragCounter === 0) dragOver.value = false
-}
-function onDragOver(e: DragEvent) {
-  e.preventDefault()
-}
-function onDrop(e: DragEvent) {
-  e.preventDefault()
-  dragCounter = 0
-  dragOver.value = false
-  const files = e.dataTransfer?.files
-  if (files && files.length) addFiles(files)
+const MODULES = [
+  { key: 'ticket', label: '票根卡片', icon: '🎫' },
+  { key: 'collage', label: '拼图', icon: '🧩' },
+] as const
+
+const MODULE_KEY = 'travel-invoice:module'
+
+function loadModule(): ModuleKey {
+  const saved = localStorage.getItem(MODULE_KEY)
+  return saved === 'collage' ? 'collage' : 'ticket'
 }
 
-async function exportCurrent() {
-  if (!currentItem.value || exporting.value) return
-  exporting.value = true
+const activeModule = ref<ModuleKey>(loadModule())
+
+watch(activeModule, (v) => {
   try {
-    await exportSingle(currentItem.value, settings)
-  } catch (e) {
-    console.error('[Export] 单张导出失败:', e)
-  } finally {
-    exporting.value = false
+    localStorage.setItem(MODULE_KEY, v)
+  } catch {
+    /* 忽略存储异常 */
   }
-}
-
-async function exportAll() {
-  if (items.length === 0 || exporting.value) return
-  exporting.value = true
-  batchProgress.value = { current: 0, total: items.length }
-  try {
-    await exportBatch([...items], settings, (p) => (batchProgress.value = p))
-  } catch (e) {
-    console.error('[Export] 批量导出失败:', e)
-  } finally {
-    exporting.value = false
-    setTimeout(() => (batchProgress.value = null), 1500)
-  }
-}
-
-const batchLabel = () => {
-  if (exporting.value && batchProgress.value) {
-    return `导出中 ${batchProgress.value.current}/${batchProgress.value.total}`
-  }
-  return `导出全部 (${count.value})`
-}
+})
 </script>
 
 <template>
-  <div
-    class="workbench"
-    @dragenter="onDragEnter"
-    @dragleave="onDragLeave"
-    @dragover="onDragOver"
-    @drop="onDrop"
-  >
+  <div class="workbench">
     <header class="topbar">
       <div class="brand">
         <span class="logo">T</span>
         <span>旅游票根卡片生成器</span>
       </div>
+
+      <nav class="module-tabs">
+        <button
+          v-for="m in MODULES"
+          :key="m.key"
+          :class="{ active: activeModule === m.key }"
+          @click="activeModule = m.key"
+        >
+          <span class="ico">{{ m.icon }}</span>{{ m.label }}
+        </button>
+      </nav>
+
       <div class="spacer" />
-      <TemplateBar />
+      <TemplateBar v-if="activeModule === 'ticket'" />
     </header>
 
-    <div class="workspace">
-      <aside class="panel"><LeftPanel /></aside>
-
-      <main class="center">
-        <DropZone v-if="items.length === 0" />
-        <CardPreview v-else-if="currentItem" />
-      </main>
-
-      <aside class="panel"><RightPanel /></aside>
-    </div>
-
-    <footer class="bottombar">
-      <BatchStrip />
-      <div class="export-actions">
-        <button class="btn" :disabled="count === 0 || exporting" @click="exportCurrent">导出当前</button>
-        <button class="btn btn-primary" :disabled="count === 0 || exporting" @click="exportAll">
-          {{ batchLabel() }}
-        </button>
-      </div>
-    </footer>
-
-    <!-- 全局拖拽覆盖层 -->
-    <div v-if="dragOver" class="drop-overlay">
-      <div class="drop-card">
-        <div class="dz-icon">🖼️</div>
-        <p class="dz-title">松开以添加到批次</p>
-        <p class="dz-sub">支持一次拖入多张</p>
-      </div>
-    </div>
+    <TicketWorkbench v-if="activeModule === 'ticket'" />
+    <CollageWorkbench v-else />
   </div>
 </template>
 
 <style scoped>
-.drop-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 17, 21, 0.82);
-  backdrop-filter: blur(4px);
+.module-tabs {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+}
+.module-tabs button {
   display: flex;
   align-items: center;
-  justify-content: center;
-  z-index: 999;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 13px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  transition: 0.15s;
 }
-.drop-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 48px 80px;
-  border: 3px dashed var(--accent);
-  border-radius: 20px;
-  background: var(--accent-soft);
-  text-align: center;
+.module-tabs button:hover {
+  color: var(--text);
 }
-.dz-icon { font-size: 52px; }
-.dz-title { margin: 0; font-size: 20px; font-weight: 700; color: var(--text); }
-.dz-sub { margin: 0; font-size: 13px; color: var(--text-dim); }
+.module-tabs button.active {
+  background: var(--accent);
+  color: #1a1a1a;
+  font-weight: 600;
+}
+.module-tabs .ico {
+  font-size: 13px;
+}
 </style>

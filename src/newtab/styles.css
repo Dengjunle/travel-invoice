@@ -55,8 +55,9 @@ button {
 /* ===== 工作台布局 ===== */
 .workbench {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100vh;
+  overflow: hidden;
 }
 
 .topbar {
@@ -116,6 +117,23 @@ button {
   justify-content: center;
   padding: 24px;
   overflow: auto;
+}
+
+/* 底部工具条（票根批次 / 拼图素材共用） */
+.bottombar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  min-width: 0;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border);
+}
+.export-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 /* ===== 通用控件 ===== */
